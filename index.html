@@ -1086,23 +1086,21 @@
             }
         }
 
-        // Get currently visible PCTKEYs from the map
-        function getVisiblePCTKeys() {
-            const visibleKeys = new Set();
+        // Get PCTKEYs from selected features only
+        function getSelectedPCTKeys() {
+            const selectedKeys = new Set();
             
-            if (geoJsonLayer) {
-                geoJsonLayer.eachLayer(function(layer) {
-                    const pctkey = layer.feature.properties.PCTKEY;
-                    if (pctkey) {
-                        visibleKeys.add(pctkey);
-                    }
-                });
-            }
+            selectedFeatures.forEach(item => {
+                const pctkey = item.feature.properties.PCTKEY;
+                if (pctkey) {
+                    selectedKeys.add(pctkey);
+                }
+            });
             
-            return visibleKeys;
+            return selectedKeys;
         }
 
-        // Export voters based on current filters
+        // Export voters based on selected precincts only
         function exportVoters() {
             if (!voterData) {
                 alert('Voter data not loaded yet. Please wait.');
@@ -1110,16 +1108,16 @@
             }
 
             const threshold = parseInt(document.getElementById('demVoteThreshold').value);
-            const visiblePCTKeys = getVisiblePCTKeys();
+            const selectedPCTKeys = getSelectedPCTKeys();
             
-            if (visiblePCTKeys.size === 0) {
-                alert('No precincts visible on map. Please adjust your filters.');
+            if (selectedPCTKeys.size === 0) {
+                alert('No precincts selected. Please select precincts on the map first.');
                 return;
             }
 
-            // Convert visible PCTKeys to both string and number formats for comparison
-            const visibleKeysAsStrings = new Set([...visiblePCTKeys].map(key => String(key)));
-            const visibleKeysAsNumbers = new Set([...visiblePCTKeys].map(key => Number(key)).filter(key => !isNaN(key)));
+            // Convert selected PCTKeys to both string and number formats for comparison
+            const selectedKeysAsStrings = new Set([...selectedPCTKeys].map(key => String(key)));
+            const selectedKeysAsNumbers = new Set([...selectedPCTKeys].map(key => Number(key)).filter(key => !isNaN(key)));
 
             // Filter voters based on criteria
             const filteredVoters = voterData.filter(voter => {
@@ -1127,14 +1125,14 @@
                 const demVotes = parseInt(voter.Dem_vote_count) || 0;
                 
                 // Check both string and number versions of PCTKEY
-                const keyMatch = visibleKeysAsStrings.has(String(voterPCTKey)) || 
-                                visibleKeysAsNumbers.has(Number(voterPCTKey));
+                const keyMatch = selectedKeysAsStrings.has(String(voterPCTKey)) || 
+                                selectedKeysAsNumbers.has(Number(voterPCTKey));
                 
                 return keyMatch && demVotes >= threshold;
             });
 
             if (filteredVoters.length === 0) {
-                alert('No voters found matching the criteria.');
+                alert('No voters found matching the criteria in selected precincts.');
                 return;
             }
 
@@ -1153,7 +1151,7 @@
                 document.body.removeChild(link);
             }
 
-            updateStatus(`Downloaded ${filteredVoters.length} voters with ${threshold}+ Democratic votes`);
+            updateStatus(`Downloaded ${filteredVoters.length} voters with ${threshold}+ Democratic votes from ${selectedPCTKeys.size} selected precincts`);
         }
 
         // Update voter statistics display
