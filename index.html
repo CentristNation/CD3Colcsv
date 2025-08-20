@@ -1117,12 +1117,20 @@
                 return;
             }
 
+            // Convert visible PCTKeys to both string and number formats for comparison
+            const visibleKeysAsStrings = new Set([...visiblePCTKeys].map(key => String(key)));
+            const visibleKeysAsNumbers = new Set([...visiblePCTKeys].map(key => Number(key)).filter(key => !isNaN(key)));
+
             // Filter voters based on criteria
             const filteredVoters = voterData.filter(voter => {
                 const voterPCTKey = voter.PCTKEY;
                 const demVotes = parseInt(voter.Dem_vote_count) || 0;
                 
-                return visiblePCTKeys.has(voterPCTKey) && demVotes >= threshold;
+                // Check both string and number versions of PCTKEY
+                const keyMatch = visibleKeysAsStrings.has(String(voterPCTKey)) || 
+                                visibleKeysAsNumbers.has(Number(voterPCTKey));
+                
+                return keyMatch && demVotes >= threshold;
             });
 
             if (filteredVoters.length === 0) {
@@ -1163,17 +1171,27 @@
                 return;
             }
 
+            // Convert visible PCTKeys to both string and number formats for comparison
+            const visibleKeysAsStrings = new Set([...visiblePCTKeys].map(key => String(key)));
+            const visibleKeysAsNumbers = new Set([...visiblePCTKeys].map(key => Number(key)).filter(key => !isNaN(key)));
+
             // Count voters matching criteria
             const matchingVoters = voterData.filter(voter => {
                 const voterPCTKey = voter.PCTKEY;
                 const demVotes = parseInt(voter.Dem_vote_count) || 0;
                 
-                return visiblePCTKeys.has(voterPCTKey) && demVotes >= threshold;
+                // Check both string and number versions of PCTKEY
+                const keyMatch = visibleKeysAsStrings.has(String(voterPCTKey)) || 
+                                visibleKeysAsNumbers.has(Number(voterPCTKey));
+                
+                return keyMatch && demVotes >= threshold;
             }).length;
 
-            const totalInVisible = voterData.filter(voter => 
-                visiblePCTKeys.has(voter.PCTKEY)
-            ).length;
+            const totalInVisible = voterData.filter(voter => {
+                const voterPCTKey = voter.PCTKEY;
+                return visibleKeysAsStrings.has(String(voterPCTKey)) || 
+                       visibleKeysAsNumbers.has(Number(voterPCTKey));
+            }).length;
 
             document.getElementById('voterStats').innerHTML = 
                 `${matchingVoters} voters (${threshold}+ Dem votes)<br>` +
